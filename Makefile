@@ -24,7 +24,7 @@ $(OBJ_DIR)/%.o: %.c $(HEADERS)
 	@$(call run,$(CC) $(CFLAGS) -I $(INC_DIR) -c $< -o $@)
 
 clean:
-	@$(call remove,$(OBJ_DIR),Removing the objects of libft,objects of libft)
+	@$(call remove,$(BUILD_DIR),Removing the objects of libft,objects of libft)
 
 fclean: clean
 	@$(call remove,$(NAME),Removing the library $(NAME))

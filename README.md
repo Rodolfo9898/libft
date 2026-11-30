@@ -135,6 +135,4 @@ cc -Wall -Wextra -Werror main.c -I include -L. -lft
 - Beej's Guide to C Programming, for pointers and memory:
   <https://beej.us/guide/bgc/>
 
-**Use of AI.** An AI assistant (Claude) reviewed the finished library against
-the subject, pointed out failures and explained why they did not match the
-subject, and proposed fixes.
+**Use of AI.** An AI assistant (Claude) reviewed the finished project against the subject, pointed out failures and explained why they did not match the subject, and proposed fixes.

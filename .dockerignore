@@ -5,3 +5,4 @@ build/
 **/*.o
 verdict.md
 verdict-report.md
+test_out/

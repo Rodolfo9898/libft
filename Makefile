@@ -42,10 +42,11 @@ docker-build:
 docker-shell: docker-build
 	@docker run --rm -it $(DOCKER_IMAGE) bash || [ $$? -ne 125 ]
 
-# There are no checks: the image builds libft.a from scratch on Linux, with
-# the flags of mk/config.mk, so the exit status says whether it compiles.
+# The image builds libft.a from scratch on Linux, with the flags of mk/config.mk,
+# then runs the checks (the exit status is the number of failed checks). The
+# subject's libft has no bonus: there is no docker-bonus.
 docker-mandatory: docker-build
-	docker run --rm $(DOCKER_IMAGE) make re
+	docker run --rm -e FORCE_COLOR $(DOCKER_IMAGE) bash tests/mandatory.sh
 
 # Removes the test image once you are done with it.
 docker-clean:

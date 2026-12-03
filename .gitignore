@@ -3,3 +3,5 @@ libft.a
 verdict.md
 # object folder
 build/
+# Tests
+test_out/

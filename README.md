@@ -94,7 +94,7 @@ make clean  # removes the object files
 make fclean # removes the object files and libft.a
 make re     # fclean, then make
 
-make docker-mandatory  # make re on Linux, in Docker (see below)
+make docker-mandatory  # the tests on Linux, in Docker (see below)
 make docker-shell      # a bash shell in the Docker image, libft.a built
 make docker-build      # builds the image (the two rules above do it for you)
 make docker-clean      # removes the image
@@ -128,23 +128,63 @@ int	main(void)
 cc -Wall -Wextra -Werror main.c -I include -L. -lft
 ```
 
+### Tests
+
+`tests/mandatory.sh` checks the whole subject (`libft.pdf`, chapter IV; its libft has
+no bonus, the list functions are Part 3). It prints in the style of the other projects
+(`tests/setup.sh` and `tests/ui.sh`: `PASS`, `FAIL`, `SKIP`, a summary) and its exit
+status is the number of failed checks. The test programs are small C files that the
+script writes into `test_out/` (ignored by git), compiles against `include/libft.h` and
+`libft.a`, and runs one test (one function) at a time: a crash or an endless loop only
+fails that function.
+
+```sh
+make && bash tests/mandatory.sh    # on this machine
+make docker-mandatory              # on Linux (Debian trixie, gcc, valgrind, norminette)
+```
+
+What it covers:
+
+| Subject | Checks |
+|---|---|
+| Makefile (II, IV.1) | the rules `libft.a`, `all`, `clean`, `fclean`, `re`; every file compiled once by `cc -Wall -Wextra -Werror`; `ar rcs`, no `libtool`, no `-std=c99`; no relink (`make`, `make all`, `make libft.a` again); one source edited rebuilds one object; `libft.h` edited rebuilds all; what `clean`, `fclean` and `re` leave |
+| The library (IV.1 to IV.4) | the 43 functions are defined, nothing else is global (helpers are `static`); no global variable (no data or bss symbol); one `ft_<name>.o` per function; each object calls only the external functions the subject allows (`malloc`, `free`, `write`, none for the rest); every prototype is that of the subject, `t_list` is the structure of IV.4, no `restrict`, `libft.h` included twice |
+| Part 1, libc functions | `ft_isalpha` to `ft_tolower`, `ft_memset`, `ft_bzero`, `ft_memcpy`, `ft_memmove` (every overlap), `ft_memchr`, `ft_memcmp`, `ft_strlen`, `ft_strchr`, `ft_strrchr`, `ft_strncmp`, `ft_atoi`, `ft_strdup` against the libc of the machine, with the edge cases: `n = 0`, bytes >= 128, `c` converted to a char, empty strings; `ft_calloc` (zeroed, size 0 gives a unique pointer, `SIZE_MAX` products give `NULL`). `ft_strlcpy`, `ft_strlcat` and `ft_strnstr` are not in every libc: the test holds the OpenBSD definitions |
+| Part 2, additional functions | `ft_substr` (start past the end, `len` = `SIZE_MAX`), `ft_strjoin`, `ft_strtrim` (empty set, everything trimmed), `ft_split` (consecutive, leading and trailing separators), `ft_itoa` (`INT_MIN`), `ft_strmapi`, `ft_striteri` (indexes, address), and the four `ft_put*_fd` (a file, and the fds 1 and 2) |
+| Part 3, linked list | the nine functions, on empty lists, one node, 200000 nodes (no recursion); `del` called once per content; `ft_lstmap` keeps the original list intact |
+| malloc fails | the test program replaces `malloc` and `free` and makes each `malloc` of `ft_strdup`, `ft_calloc`, `ft_substr`, `ft_strjoin`, `ft_strtrim`, `ft_split`, `ft_itoa`, `ft_strmapi`, `ft_lstnew` and `ft_lstmap` fail in turn: the result must be `NULL` and nothing may stay allocated; also what `ft_lstdelone` and `ft_lstclear` free |
+| Memory | every test program again under valgrind (invalid reads and writes, leaks), or `leaks --atExit` on macOS |
+| The Norm | `norminette include sources` |
+
+What is skipped, and why (it shows as `SKIP`, never as a failure):
+
+- `ft_atoi` with a number that does not fit an `int`, and the character functions with an
+  `int` outside EOF and 0..255: undefined in the C standard, so the libc is no oracle.
+- The "all files at the root of the repository" line of the subject: this project keeps
+  `sources/` and `include/` on purpose.
+- Memory: valgrind where it runs (Linux, the Docker image); on macOS `leaks` is used when
+  valgrind is missing or does not run (it finds leaks, not invalid accesses); if neither is
+  there the section is skipped.
+- The Norm: skipped when `norminette` is not installed (the Docker image has it).
+
 ### Testing on Linux with Docker
 
 The `Dockerfile` builds libft in Debian, from scratch and with the same flags
-(`-Wall -Wextra -Werror`), so the result does not depend on your machine. valgrind is
-installed there to test the library with your own programs. The project has no test
-scripts: the image proves that the library builds on Linux. `.dockerignore` keeps the
-objects and `libft.a` out of the image, so it never reuses a build made on your machine.
+(`-Wall -Wextra -Werror`), so the result does not depend on your machine, then runs
+`tests/mandatory.sh` there. valgrind and norminette are installed in the image, so no
+check is skipped for lack of a tool. `.dockerignore` keeps the objects, `libft.a` and
+`test_out/` out of the image, so it never reuses a build made on your machine.
 
 ```sh
-make docker-mandatory                              # make re in the image
+make docker-mandatory                              # tests/mandatory.sh in the image
 make docker-shell                                  # bash inside the image
 make docker-build && docker run --rm libft-test    # the same, by hand
 make docker-clean                                  # remove the image
 ```
 
-Each rule rebuilds the image first, so it always builds the current sources.
-`make docker-mandatory` fails if the library does not compile.
+Each rule rebuilds the image first, so it always tests the current sources.
+`make docker-mandatory` fails (its exit status is the number of failed checks) if the
+library does not compile or a check fails.
 
 A plain `make` that fails also prints, in yellow, `dependencies missing: run make
 docker-shell to have them all inside the docker container` (`mk/hint.mk`). The build

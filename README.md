@@ -167,6 +167,19 @@ What is skipped, and why (it shows as `SKIP`, never as a failure):
   there the section is skipped.
 - The Norm: skipped when `norminette` is not installed (the Docker image has it).
 
+### A terminal with everything installed: `make docker-shell`
+
+`make docker-shell` installs every dependency of the project in a Docker image (build-essential, valgrind, norminette), then opens a bash terminal inside it, in the project, with `libft.a` already built. Only Docker is needed on this computer. From that terminal you can build, test and run the project as on a Linux machine that has everything installed:
+
+```sh
+make docker-shell        # on this computer: builds the image, opens the terminal
+make                     # inside: build and run
+bash tests/mandatory.sh  # inside: the tests
+exit                     # leaves the terminal; the container is removed
+```
+
+The terminal works on a copy of the project taken when the image was built: after changing the sources on this computer, type `exit` and run `make docker-shell` again.
+
 ### Testing on Linux with Docker
 
 The `Dockerfile` builds libft in Debian, from scratch and with the same flags

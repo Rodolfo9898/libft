@@ -1,28 +1,66 @@
 #!/bin/bash
-# Shared helpers, sourced by tests/mandatory.sh. Run from anywhere: it moves to the root of
-# the repository. Everything it writes (the test programs, their output) goes in test_out/.
+# Shared helpers, sourced by tests/mandatory.sh (BONUS_MODE=0) and tests/bonus.sh
+# (BONUS_MODE=1), as make and make bonus build the project with -D BONUS_MODE:
+# BONUS_MODE chooses the program the checks run. Run from the root of the
+# repository. This first part is the same in every project; the helpers of the
+# project follow it.
 
-# These scripts run on Linux and on macOS, with its bash 3.2 and BSD commands.
-# Bytes, not characters: BSD sed and grep refuse invalid UTF-8 in a UTF-8 locale.
 . "$(dirname "${BASH_SOURCE[0]}")/ui.sh"
-
+. "$(dirname "${BASH_SOURCE[0]}")/makefile.sh"
+# Bytes, not characters: the same results whatever the locale.
 export LC_ALL=C
-cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
 
-OUT=test_out
-LIB=libft.a
+BONUS_MODE=${BONUS_MODE:-0}
+PART=mandatory
+[ "$BONUS_MODE" -eq 1 ] && PART=bonus
 FAILS=0
-rm -rf "$OUT"
-mkdir -p "$OUT"
+DETAIL=
+DETAIL_VAR=
 
-check() { # $1 = condition result (0 = ok), $2 = description
+check() { # $1 = condition result (0 = ok), $2 = description; a failure shows DETAIL, or else the variable DETAIL_VAR names
 	if [ "$1" -eq 0 ]; then
 		ui_pass "$2"
 	else
 		ui_fail "$2"
+		local detail=${DETAIL:-${DETAIL_VAR:+${!DETAIL_VAR}}}
+		[ -z "$detail" ] || printf '%s\n' "$detail" | head -12 | sed 's/^/        | /'
 		FAILS=$((FAILS + 1))
 	fi
+	DETAIL=
 }
+
+skip() { # $1 = the check, $2 = why it cannot run
+	ui_skip "$1${2:+: $2}"
+}
+
+finish() { # $1 = a note for the summary (optional): the summary, then the exit status
+	ui_summary "$PART" "$FAILS" "${1:-}"
+	exit "$((FAILS > 255 ? 255 : FAILS))"
+}
+
+# bonus.sh runs the mandatory checks again on the bonus build (the same code,
+# compiled with -D BONUS_MODE=1, must still pass them), unless the project sets
+# RERUN_MANDATORY to why not (its bonus is another program).
+rerun_mandatory() {
+	if [ -n "${RERUN_MANDATORY:-}" ]; then
+		skip "the mandatory checks on the bonus build" "$RERUN_MANDATORY"
+		return
+	fi
+	mandatory_checks
+}
+
+# ---- the helpers of the project ----
+# Shared helpers, sourced by tests/mandatory.sh. Run from anywhere: it moves to the root of
+# the repository. Everything it writes (the test programs, their output) goes in test_out/.
+
+# These scripts run on Linux and on macOS, with its bash 3.2 and BSD commands.
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
+
+OUT=test_out
+LIB=libft.a
+rm -rf "$OUT"
+mkdir -p "$OUT"
 
 strip_colors() { sed $'s/\033\\[[0-9;]*m//g'; } # the Makefile colours what it prints
 
@@ -369,3 +407,6 @@ leak_check() {
 	status=$?
 	check "$status" "$(test_names "$suite" | tr '\n' ' ')-- $label"
 }
+
+# The bonus is not this program compiled with -D BONUS_MODE=1.
+RERUN_MANDATORY="this project has no bonus"

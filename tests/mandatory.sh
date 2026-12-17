@@ -4,9 +4,10 @@
 # the libc of this machine, the failure of malloc, the leaks and the Norm.
 # The libft of the subject has no bonus: the list functions are its Part 3.
 # Exit status: the number of failed checks.
+# bonus.sh runs mandatory_checks again, on the bonus build.
 
-source "$(dirname "$0")/setup.sh"
-
+# What the bonus build must do too (the body is not indented: its strings stay as they were).
+mandatory_checks() {
 # The 43 functions of the subject, by part (IV.2, IV.3, IV.4).
 PART1="ft_isalpha ft_isdigit ft_isalnum ft_isascii ft_isprint ft_strlen ft_memset ft_bzero ft_memcpy ft_memmove ft_strlcpy ft_strlcat ft_toupper ft_tolower
 	ft_strchr ft_strrchr ft_strncmp ft_memchr ft_memcmp ft_strnstr ft_atoi ft_calloc ft_strdup"
@@ -1949,7 +1950,12 @@ if command -v norminette >/dev/null; then
 else
 	ui_skip "norminette is not installed (it is in the Docker image)"
 fi
+}
 
-ui_summary mandatory "$FAILS" "details in $OUT/"
-[ "$FAILS" -gt 255 ] && FAILS=255
-exit "$FAILS"
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+	BONUS_MODE=0
+	source "$(dirname "$0")/setup.sh"
+	makefile_checks
+	mandatory_checks
+	finish "details in $OUT/"
+fi

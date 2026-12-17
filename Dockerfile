@@ -22,4 +22,4 @@ WORKDIR /work
 COPY . .
 RUN make
 
-CMD ["bash", "tests/mandatory.sh"]
+CMD ["bash", "-c", "bash tests/mandatory.sh; m=$?; bash tests/bonus.sh; exit $((m + $?))"]
